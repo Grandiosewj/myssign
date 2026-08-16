@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 构建产物（不提交，发布时上传到 GitHub Release）
+build/
+dist/
+*.spec
+
+# IDE / 系统
+.idea/
+.vscode/
+*.swp
+
+# 本地数据与日志（含账号凭证，绝不提交）
+*.log
+*.tmp
+config.json

@@ -1,0 +1,24 @@
+{
+  "说明": "活动打卡配置（配置驱动，无需改代码）。每个活动字段：id(唯一)、name(显示名)、enabled(是否启用)、url、method、ds(签名类型: none/web_lk2/web_new/android/android_new/os)、params(query参数)、body(POST请求体)、headers(额外请求头)、ok_retcodes(视为完成的返回码列表，默认[0])。占位符 {date} 会替换为今天日期。",
+  "activities": [
+    {
+      "id": "example-disabled-sign",
+      "name": "示例：某活动签到（默认停用）",
+      "enabled": false,
+      "url": "https://api-takumi.mihoyo.com/event/luna/sign",
+      "method": "POST",
+      "ds": "web_lk2",
+      "params": null,
+      "body": {
+        "act_id": "请替换为活动ID",
+        "region": "cn_gf01",
+        "uid": "请替换为游戏UID",
+        "lang": "zh-cn"
+      },
+      "headers": {
+        "x-rpc-signgame": "hk4e"
+      },
+      "ok_retcodes": [0, -5003]
+    }
+  ]
+}

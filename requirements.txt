@@ -1,0 +1,4 @@
+requests>=2.31
+PySide6>=6.7
+qrcode>=8.0
+rsa>=4.9

@@ -1,0 +1,70 @@
+{
+  "说明": "游戏签到定义。act_id / 区服 / 接口路径参考维护中的开源实现（gsuid_core、AutoLiver），可在本文件直接修改以适配官方调整。bbs_gids 为米游社打卡（讨论区签到）使用的游戏 ID。",
+  "games": {
+    "genshin": {
+      "name": "原神",
+      "game_biz": "hk4e_cn",
+      "act_id": "e202311201442471",
+      "region": "cn_gf01",
+      "signgame": "hk4e",
+      "api_base": "https://api-takumi.mihoyo.com",
+      "sign_path": "/event/luna/sign",
+      "info_path": "/event/luna/info",
+      "home_path": "/event/luna/home",
+      "bbs_gids": "2",
+      "enabled": true
+    },
+    "starrail": {
+      "name": "崩坏：星穹铁道",
+      "game_biz": "hkrpg_cn",
+      "act_id": "e202304121516551",
+      "region": "prod_gf_cn",
+      "signgame": "",
+      "api_base": "https://api-takumi.mihoyo.com",
+      "sign_path": "/event/luna/sign",
+      "info_path": "/event/luna/info",
+      "home_path": "/event/luna/home",
+      "bbs_gids": "6",
+      "enabled": true
+    },
+    "honkai3": {
+      "name": "崩坏3",
+      "game_biz": "bh3_cn",
+      "act_id": "e202306201626331",
+      "region": "pc01",
+      "signgame": "",
+      "api_base": "https://api-takumi.mihoyo.com",
+      "sign_path": "/event/luna/sign",
+      "info_path": "/event/luna/info",
+      "home_path": "/event/luna/home",
+      "bbs_gids": "1",
+      "enabled": true
+    },
+    "tears": {
+      "name": "未定事件簿",
+      "game_biz": "nxx_cn",
+      "act_id": "e202202251749321",
+      "region": "cn_prod_gf01",
+      "signgame": "",
+      "api_base": "https://api-takumi.mihoyo.com",
+      "sign_path": "/event/luna/sign",
+      "info_path": "/event/luna/info",
+      "home_path": "/event/luna/home",
+      "bbs_gids": "4",
+      "enabled": true
+    },
+    "zzz": {
+      "name": "绝区零",
+      "game_biz": "nap_cn",
+      "act_id": "e202406242138391",
+      "region": "prod_gf_cn",
+      "signgame": "zzz",
+      "api_base": "https://api-takumi.mihoyo.com",
+      "sign_path": "/event/luna/zzz/sign",
+      "info_path": "/event/luna/zzz/info",
+      "home_path": "/event/luna/home",
+      "bbs_gids": "8",
+      "enabled": true
+    }
+  }
+}
