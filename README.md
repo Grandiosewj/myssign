@@ -1,4 +1,4 @@
-# 米游社自动签到助手（MysSign）
+# 米游社自动签到助手（Miyoushe_Autosign）
 
 Windows 桌面应用：**扫码/手机号登录米游社**，自动完成**游戏每日签到**与
 **米游币社区任务**（打卡 / 浏览 / 点赞 / 分享），并提供**配置驱动的活动
@@ -50,7 +50,7 @@ Windows 桌面应用：**扫码/手机号登录米游社**，自动完成**游�
 
 ```powershell
 git clone <本仓库地址>
-cd myssign
+cd Miyoushe_Autosign
 pip install -r requirements.txt
 
 # 运行测试（无需真实账号，全程走本地 Mock 服务器）
