@@ -135,6 +135,17 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(bbs[0].status, "success")
         self.assertIn("米游币 100→120", bbs[0].detail)
 
+    def test_signin_1034_single_attempt(self):
+        # 打卡受频率限制(1034)时：仅尝试一次，明确告警，不连续轰炸
+        mock_server.STATE.signin_1034 = True
+        self.cfg.bbs_tasks()["forum_id"] = 26
+        self.cfg.save()
+        runner = Runner(self.cfg, self.log)
+        results = runner.run_account("测试账号", run_games=False)
+        self.assertEqual(mock_server.STATE.bbs_sign_attempts, 1)
+        sign = [r for r in results if r.task == "打卡"]
+        self.assertTrue(sign and "1034" in sign[0].detail)
+
     @classmethod
     def tearDownClass(cls):
         cls.server.shutdown()

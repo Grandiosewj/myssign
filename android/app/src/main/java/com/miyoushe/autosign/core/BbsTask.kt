@@ -118,23 +118,34 @@ object BbsTask {
         val (done, before) = missionsState(cookie, h)
         val thr = thresholds(cookie, h)
 
-        // 58 打卡：按启用游戏依次打卡
+        // 58 打卡：每日任务只需成功一次，官方对 signIn 有单日配额，
+        // 每次执行仅尝试一次（第一个启用游戏），避免耗尽配额触发 1034。
         if (doSign && done[58] != true) {
             val gidsList = Games.ALL.filter { it.key in enabledGames }
                 .map { it.gids }.distinct()
-            var signed = false
-            for (gid in gidsList) {
+            if (gidsList.isNotEmpty()) {
+                val firstGid = gidsList[0]
                 try {
-                    val resp = signIn(cookie, gid)
+                    val resp = signIn(cookie, firstGid)
                     when (resp.retcode()) {
-                        0 -> { log("打卡成功 (gids=$gid)"); signed = true }
-                        -5003, -500 -> { log("打卡 (gids=$gid) 今日已完成"); signed = true }
-                        else -> log("打卡尝试 (gids=$gid) 失败: retcode=${resp.retcode()} ${resp.message()}")
+                        0 -> log("打卡成功 (gids=$firstGid)")
+                        -5003, -500 -> log("打卡今日已完成")
+                        1034 -> {
+                            log("打卡受频率/风控限制(1034)")
+                            results.add(TaskResult("打卡", "warn",
+                                "受频率/风控限制(1034)：今日可能已打卡或操作次数已达上限，" +
+                                "建议明日再试或前往米游社 App 手动打卡"))
+                        }
+                        else -> {
+                            log("打卡尝试失败: retcode=${resp.retcode()} ${resp.message()}")
+                            results.add(TaskResult("打卡", "warn",
+                                "需要 stoken 登录态（请用手机号登录一次）"))
+                        }
                     }
-                } catch (e: Exception) { log("打卡异常: ${e.message}") }
+                } catch (e: Exception) {
+                    log("打卡异常: ${e.message}")
+                }
             }
-            if (!signed) results.add(TaskResult(
-                "打卡", "warn", "需要 stoken 登录态（请用手机号登录一次）"))
         } else {
             log("米游社打卡今日已完成")
         }

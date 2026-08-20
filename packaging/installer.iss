@@ -2,7 +2,7 @@
 ; 编译：ISCC.exe packaging\installer.iss
 
 #define MyAppName "米游社自动签到助手"
-#define MyAppVersion "1.3.4"
+#define MyAppVersion "1.3.5"
 #define MyAppPublisher "MysSign"
 #define MyAppExeName "MysSign.exe"
 

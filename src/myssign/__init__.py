@@ -9,5 +9,5 @@ Windows 桌面工具：自动完成米游社游戏每日签到、米游币社区
 - https://github.com/tuotuooo/AutoLiver       (五款游戏 act_id / 区服)
 """
 
-__version__ = "1.3.4"
+__version__ = "1.3.5"
 __app_name__ = "米游社自动签到助手"

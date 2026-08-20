@@ -24,7 +24,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from ..core import ds
-from ..core.client import ClientError, MiyoClient, data_of, is_ok, message, retcode
+from ..core.client import (ClientError, MiyoClient, TaskCancelled, data_of,
+                           is_ok, message, retcode)
 from ..core.config import Config
 from ..core.cookie import parse_cookie
 from ..core.device import UA_ANDROID_APP, UA_WEB_MYS, ensure_device
@@ -205,31 +206,35 @@ class BbsTask(BaseTask):
             except (TypeError, ValueError):
                 return default
 
-        # 58 打卡（App 系接口，需 stoken 登录态；对每个启用的游戏依次打卡）
+        # 58 打卡（App 系接口，需 stoken 登录态）
+        # 注意：每日打卡任务只需成功一次，官方对 signIn 有单日调用配额，
+        # 因此每次执行仅尝试一次（取第一个启用游戏），避免耗尽配额触发 1034。
         if cfg.get("sign", True) and not done.get(58, False):
             gids_list = self._enabled_gids(self.config) or [gids]
-            signed = False
-            for gid in gids_list:
-                try:
-                    resp = self.do_signin(cookie, gid)
-                    rc = retcode(resp)
-                    if rc == 0:
-                        self.log.info(f"[{account_name}] 打卡成功 (gids={gid}): "
-                                      f"{message(resp, 'OK')}")
-                        signed = True
-                    elif rc in (-5003, -500):
-                        self.log.info(f"[{account_name}] 打卡 (gids={gid}) 今日已完成")
-                        signed = True
-                    else:
-                        self.log.warn(f"[{account_name}] 打卡尝试 (gids={gid}) 失败: "
-                                      f"retcode={rc} {message(resp)}")
-                except ClientError as e:
-                    self.log.warn(f"[{account_name}] 打卡尝试 (gids={gid}) 异常: {e}")
-            if not signed:
-                results.append(TaskResult(
-                    "打卡", "warn",
-                    "打卡接口需要 stoken 登录态（请用「手机号登录」方式登录一次；"
-                    "或已在米游社 App 内完成打卡）"))
+            first_gid = gids_list[0]
+            try:
+                resp = self.do_signin(cookie, first_gid)
+                rc = retcode(resp)
+                if rc == 0 or rc in (-5003, -500):
+                    self.log.info(f"[{account_name}] 打卡成功 (gids={first_gid}): "
+                                  f"{message(resp, 'OK')}")
+                elif rc == 1034:
+                    results.append(TaskResult(
+                        "打卡", "warn",
+                        "受频率/风控限制(1034)：今日可能已打卡或操作次数已达上限，"
+                        "建议明日再试或前往米游社 App 手动打卡"))
+                else:
+                    self.log.warn(f"[{account_name}] 打卡尝试 (gids={first_gid}) 失败: "
+                                  f"retcode={rc} {message(resp)}")
+                    results.append(TaskResult(
+                        "打卡", "warn",
+                        "打卡接口需要 stoken 登录态（请用「手机号登录」方式登录一次；"
+                        "或已在米游社 App 内完成打卡）"))
+            except TaskCancelled:
+                raise
+            except ClientError as e:
+                self.log.warn(f"[{account_name}] 打卡尝试异常: {e}")
+                results.append(TaskResult("打卡", "warn", f"打卡失败: {e}"))
         else:
             self.log.info(f"[{account_name}] 米游社打卡今日已完成")
 

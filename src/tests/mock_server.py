@@ -29,6 +29,8 @@ class MockState:
         self.bbs_share = 0
         self.qr_stat = "Init"                   # Init / Scanned / Confirmed / Expired
         self.qr_variant = "raw"                 # raw / ext / none（Confirmed 时登录数据位置）
+        self.bbs_sign_attempts = 0              # signIn 调用次数
+        self.signin_1034 = False                # 模拟打卡频率/风控限制
 
     def reset(self):
         with self.lock:
@@ -36,6 +38,8 @@ class MockState:
             self.bbs_sign = self.bbs_view = self.bbs_upvote = self.bbs_share = 0
             self.qr_stat = "Init"
             self.qr_variant = "raw"
+            self.bbs_sign_attempts = 0
+            self.signin_1034 = False
 
     def bump(self, key: str) -> int:
         with self.lock:
@@ -270,8 +274,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._send({"retcode": -5003, "message": "旅行者，你今天已经签到啦~",
                             "data": None})
         elif path.endswith("/apihub/app/api/signIn"):
-            STATE.bump_attr("bbs_sign")
-            self._send({"retcode": 0, "message": "OK", "data": {"points": 20}})
+            STATE.bbs_sign_attempts += 1
+            if STATE.signin_1034:
+                self._send({"retcode": 1034, "message": "操作过于频繁", "data": None})
+            else:
+                STATE.bump_attr("bbs_sign")
+                self._send({"retcode": 0, "message": "OK", "data": {"points": 20}})
         elif path.endswith("/apihub/api/upvotePost"):
             STATE.bump_attr("bbs_upvote")
             self._send({"retcode": 0, "message": "OK", "data": None})
