@@ -26,6 +26,11 @@
             android:name=".core.AlarmReceiver"
             android:exported="false" />
 
+        <activity
+            android:name=".core.VerifyActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+
         <service
             android:name=".core.AutoSignService"
             android:exported="false"

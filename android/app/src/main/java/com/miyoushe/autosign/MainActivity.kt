@@ -37,6 +37,7 @@ import com.miyoushe.autosign.core.SignTask
 import com.miyoushe.autosign.core.SmsLogin
 import com.miyoushe.autosign.core.Storage
 import com.miyoushe.autosign.core.TaskCancelled
+import com.miyoushe.autosign.core.VerifyFlow
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : AppCompatActivity() {
@@ -50,7 +51,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bbsShare: CheckBox
     private lateinit var accountSpinner: Spinner
     private lateinit var forumSpinner: Spinner
-    private lateinit var themeSpinner: Spinner
     private lateinit var runBtn: Button
     private lateinit var resultView: TextView
     private lateinit var logView: TextView
@@ -58,14 +58,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var header: TextView
     private var running = AtomicBoolean(false)
 
-    private val THEMES = listOf(
-        Triple("mys", "米游社·天空蓝", intArrayOf(0xFF3F7BF6.toInt(), 0xFFF5F6FA.toInt(), 0xFF34495E.toInt())),
-        Triple("genshin", "原神·璃月金", intArrayOf(0xFFD3A34C.toInt(), 0xFFFAF6EC.toInt(), 0xFF4A4032.toInt())),
-        Triple("starrail", "星穹铁道·星际蓝", intArrayOf(0xFF3A5F9E.toInt(), 0xFFF1F4F9.toInt(), 0xFF2B3A55.toInt())),
-        Triple("honkai3", "崩坏3·绯红焰", intArrayOf(0xFFE0533A.toInt(), 0xFFFDF3F1.toInt(), 0xFF4A2E2E.toInt())),
-        Triple("tears", "未定事件簿·蔷薇紫", intArrayOf(0xFF8E4F9E.toInt(), 0xFFF8F2FA.toInt(), 0xFF43304D.toInt())),
-        Triple("zzz", "绝区零·荧光夜", intArrayOf(0xFF00D4B8.toInt(), 0xFF101519.toInt(), 0xFFD8E0E7.toInt())),
-    )
+    // 默认皮肤（米游社天空蓝）
+    private val PRIMARY = 0xFF3F7BF6.toInt()
+    private val BG = 0xFFF5F6FA.toInt()
+    private val TEXT = 0xFF34495E.toInt()
 
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +77,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(scroll)
 
         header = TextView(this).apply {
-            text = "米游社自动签到 v1.0.0"
+            text = "米游社自动签到 v1.1.0"
             setTextColor(Color.WHITE)
             textSize = 20f
             gravity = Gravity.CENTER
@@ -132,14 +128,6 @@ class MainActivity : AppCompatActivity() {
         }
         forumRow.addView(forumSpinner)
         root.addView(forumRow)
-
-        // ---- 外观 ----
-        section("外观主题")
-        val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        themeRow.addView(label("主题："))
-        themeSpinner = Spinner(this).apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        themeRow.addView(themeSpinner)
-        root.addView(themeRow)
 
         // ---- 定时 ----
         section("每日定时")
@@ -236,35 +224,19 @@ class MainActivity : AppCompatActivity() {
             android.R.layout.simple_spinner_dropdown_item, forums.map { it.first })
         val fid = storage.forumId()
         forumSpinner.setSelection(forums.indexOfFirst { it.second == fid }.coerceAtLeast(0))
-        // 主题
-        themeSpinner.adapter = ArrayAdapter(this,
-            android.R.layout.simple_spinner_dropdown_item, THEMES.map { it.second })
-        val th = storage.theme()
-        themeSpinner.setSelection(THEMES.indexOfFirst { it.first == th }.coerceAtLeast(0))
-        themeSpinner.onItemSelectedListener = object :
-            android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?,
-                                        view: android.view.View?, pos: Int, id: Long) {
-                val key = THEMES[pos].first
-                storage.setTheme(key)
-                applyTheme()
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-        }
         applyTheme()
     }
 
     private fun applyTheme() {
-        val th = storage.theme()
-        val colors = (THEMES.find { it.first == th } ?: THEMES[0]).third
-        root.setBackgroundColor(colors[1])
-        header.setBackgroundColor(colors[0])
-        runBtn.setBackgroundColor(colors[0])
-        resultView.setTextColor(colors[2])
-        logView.setTextColor(colors[2])
-        gameChecks.values.forEach { it.setTextColor(colors[2]) }
+        // 固定默认皮肤
+        root.setBackgroundColor(BG)
+        header.setBackgroundColor(PRIMARY)
+        runBtn.setBackgroundColor(PRIMARY)
+        resultView.setTextColor(TEXT)
+        logView.setTextColor(TEXT)
+        gameChecks.values.forEach { it.setTextColor(TEXT) }
         listOf(bbsEnabled, bbsSign, bbsView, bbsUpvote, bbsShare)
-            .forEach { it.setTextColor(colors[2]) }
+            .forEach { it.setTextColor(TEXT) }
     }
 
     // ------------------------------------------------------------------
@@ -313,7 +285,10 @@ class MainActivity : AppCompatActivity() {
                         bbsEnabled.isChecked, storage.forumId(),
                         bbsSign.isChecked, bbsView.isChecked,
                         bbsUpvote.isChecked, bbsShare.isChecked,
-                        activities, ::log))
+                        activities, ::log,
+                        onCaptcha = { ck ->
+                            VerifyFlow.runUserVerify(this@MainActivity, ck)
+                        }))
                     storage.setLastRun(acc.name)
                     if (Http.cancelEvent?.get() == true) break
                 }
@@ -333,7 +308,7 @@ class MainActivity : AppCompatActivity() {
                 running.set(false)
                 Http.cancelEvent = null
                 runBtn.text = "立即执行"
-                applyTheme()
+                runBtn.setBackgroundColor(PRIMARY)
             }
         }.start()
     }
@@ -515,52 +490,61 @@ class MainActivity : AppCompatActivity() {
     private fun showSmsDialog() {
         val phone = EditText(this).apply { hint = "绑定米哈游通行证的手机号"; setSingleLine(true) }
         val code = EditText(this).apply { hint = "短信验证码"; setSingleLine(true) }
-        val status = TextView(this).apply { textSize = 13f }
+        val status = TextView(this).apply { textSize = 13f; setPadding(0, 8, 0, 0) }
+        lateinit var dialog: AlertDialog
+        // 自定义视图内放按钮：对话框本身只保留"关闭"，避免点击按钮即关窗
+        val sendBtn = btn("发送验证码") {
+            val p = phone.text.toString().trim()
+            if (p.length != 11) {
+                Toast.makeText(this@MainActivity, "请先输入 11 位手机号", Toast.LENGTH_SHORT).show()
+                return@btn
+            }
+            status.text = "正在发送验证码…"
+            val deviceId = java.util.UUID.randomUUID().toString().replace("-", "")
+            Thread {
+                val (ok, msg) = SmsLogin.sendCode(p, deviceId)
+                runOnUiThread { status.text = msg }
+            }.start()
+        }
+        val loginBtn = btn("登录") {
+            val p = phone.text.toString().trim()
+            val c = code.text.toString().trim()
+            if (p.length != 11 || c.length < 4) {
+                Toast.makeText(this@MainActivity, "请填写手机号与验证码", Toast.LENGTH_SHORT).show()
+                return@btn
+            }
+            status.text = "正在登录…"
+            val deviceId = java.util.UUID.randomUUID().toString().replace("-", "")
+            Thread {
+                try {
+                    val cookie = SmsLogin.buildCookie(p, c, deviceId)
+                    runOnUiThread {
+                        dialog.dismiss()
+                        showNameDialog { n ->
+                            storage.saveAccount(n, cookie); loadValues()
+                            Toast.makeText(this@MainActivity,
+                                "登录成功，已保存「$n」（含 stoken）", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread { status.text = "登录失败：${e.message}" }
+                }
+            }.start()
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 12, 0, 0)
+            addView(sendBtn)
+            addView(loginBtn)
+        }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(phone); addView(code); addView(status)
+            addView(phone); addView(code); addView(row); addView(status)
         }
-        lateinit var dialog: AlertDialog
         dialog = AlertDialog.Builder(this)
             .setTitle("手机号登录（可打通社区打卡）")
             .setView(box)
             .setNegativeButton("关闭", null)
-            .setPositiveButton("登录") { _, _ ->
-                val p = phone.text.toString().trim()
-                val c = code.text.toString().trim()
-                if (p.length != 11 || c.length < 4) {
-                    Toast.makeText(this, "请填写手机号与验证码", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val deviceId = java.util.UUID.randomUUID().toString().replace("-", "")
-                Thread {
-                    try {
-                        val cookie = SmsLogin.buildCookie(p, c, deviceId)
-                        runOnUiThread {
-                            dialog.dismiss()
-                            showNameDialog { n ->
-                                storage.saveAccount(n, cookie); loadValues()
-                                Toast.makeText(this@MainActivity,
-                                    "登录成功，已保存「$n」（含 stoken）", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    } catch (e: Exception) {
-                        runOnUiThread { status.text = "登录失败：${e.message}" }
-                    }
-                }.start()
-            }
-            .setNeutralButton("发送验证码") { _, _ ->
-                val p = phone.text.toString().trim()
-                if (p.length != 11) {
-                    Toast.makeText(this, "请先输入 11 位手机号", Toast.LENGTH_SHORT).show()
-                    return@setNeutralButton
-                }
-                val deviceId = java.util.UUID.randomUUID().toString().replace("-", "")
-                Thread {
-                    val (ok, msg) = SmsLogin.sendCode(p, deviceId)
-                    runOnUiThread { status.text = msg }
-                }.start()
-            }
             .create()
         dialog.show()
     }

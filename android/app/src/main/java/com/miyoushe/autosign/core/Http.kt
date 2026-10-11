@@ -22,7 +22,8 @@ object Http {
 
     val JSON = "application/json; charset=utf-8".toMediaType()
 
-    data class Resp(val json: JSONObject, val cookies: Map<String, String>)
+    data class Resp(val json: JSONObject, val cookies: Map<String, String>,
+                    val headers: Map<String, String>)
 
     @Volatile
     var cancelEvent: java.util.concurrent.atomic.AtomicBoolean? = null
@@ -66,7 +67,11 @@ object Http {
                         val idx = part.indexOf('=')
                         if (idx > 0) cookies[part.substring(0, idx)] = part.substring(idx + 1)
                     }
-                    return Resp(json, cookies)
+                    val respHeaders = mutableMapOf<String, String>()
+                    resp.headers.names().forEach { n ->
+                        resp.header(n)?.let { respHeaders[n.lowercase()] = it }
+                    }
+                    return Resp(json, cookies, respHeaders)
                 }
             } catch (e: ApiException) {
                 last = e

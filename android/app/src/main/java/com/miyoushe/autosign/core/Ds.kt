@@ -9,6 +9,7 @@ object Ds {
     const val SALT_ANDROID = "n0KjuIrKgLHh08LWSCYP0WXlVXaYvV64"   // Android 旧式
     const val SALT_ANDROID_NEW = "t0qEgfub6cvueAPgR5m9aQWWVciEer7v" // Android 带 body
     const val SALT_APP_QVU = "QVu5OdwEWxkq9ygpYBgDprR5tI471HWQ"   // 米游社 App DS1
+    const val SALT_WEB_25 = "xV8v4Qu54lUKrEYFZkJhB8cuOh9Asafs"   // Web 带 body（人机验证接口）
 
     fun md5(s: String): String =
         MessageDigest.getInstance("MD5").digest(s.toByteArray(Charsets.UTF_8))

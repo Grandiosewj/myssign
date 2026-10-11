@@ -66,7 +66,7 @@ class AutoSignService : Service() {
                     storage.bool(Storage.KEY_BBS), storage.forumId(),
                     storage.bool(Storage.KEY_SIGN), storage.bool(Storage.KEY_VIEW),
                     storage.bool(Storage.KEY_UPVOTE), storage.bool(Storage.KEY_SHARE),
-                    activities) { logBuf.add(it) }
+                    activities, log = { logBuf.add(it) })
                 storage.setLastRun(acc.name)
                 summary.append("【${acc.name}】").append(Runner.summarize(results))
                     .append("\n")

@@ -7,11 +7,12 @@ object Runner {
             doBbs: Boolean, forumId: Int,
             doSign: Boolean, doView: Boolean, doUpvote: Boolean, doShare: Boolean,
             activities: List<ActivityTask.ActivityDef>,
-            log: (String) -> Unit): List<TaskResult> {
+            log: (String) -> Unit,
+            onCaptcha: ((String) -> String?)? = null): List<TaskResult> {
         val merged = Cookie.mergeSameUid(cookie, allCookies.filter { it != cookie })
         val results = mutableListOf<TaskResult>()
         log("开始游戏每日签到…")
-        results.addAll(SignTask.run(merged, enabledGames, log))
+        results.addAll(SignTask.run(merged, enabledGames, onCaptcha, log))
         if (doBbs) {
             log("开始米游币社区任务…")
             results.addAll(BbsTask.run(merged, enabledGames, forumId,

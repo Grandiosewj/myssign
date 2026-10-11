@@ -7,7 +7,7 @@ object SignTask {
 
     data class Role(val uid: String, val region: String, val nickname: String)
 
-    private val DEAD = setOf(10035, 5003, 10041, 1034)
+    private val RISK = setOf(10035, 5003, 10041, 1034)
 
     fun roles(cookie: String, game: GameDef): List<Role> {
         val resp = Http.get(Games.BINDING,
@@ -49,7 +49,8 @@ object SignTask {
     }
 
     fun sign(cookie: String, game: GameDef, uid: String, region: String,
-             deviceId: String, deviceFp: String): JSONObject {
+             deviceId: String, deviceFp: String,
+             challenge: String? = null): JSONObject {
         val body = Ds.dumps(mapOf("act_id" to game.actId, "region" to region,
                                   "uid" to uid, "lang" to "zh-cn"))
         val url = game.base + game.signPath
@@ -67,17 +68,13 @@ object SignTask {
             "Cookie" to cookie,
         )
         if (game.signgame.isNotEmpty()) headers["x-rpc-signgame"] = game.signgame
-        var resp = Http.post(url, body, headers, allowRetry = false)
-        // 风控死码：换极简头重试一次
-        if (resp.json.retcode() in DEAD) {
-            val min = mutableMapOf("Content-Type" to "application/json", "Cookie" to cookie)
-            if (game.signgame.isNotEmpty()) min["x-rpc-signgame"] = game.signgame
-            resp = Http.post(url, body, min, allowRetry = false)
-        }
+        if (challenge != null) headers["x-rpc-challenge"] = challenge
+        val resp = Http.post(url, body, headers, allowRetry = false)
         return resp.json
     }
 
     fun run(cookie: String, enabled: Set<String>,
+            onCaptcha: ((String) -> String?)?,
             log: (String) -> Unit): List<TaskResult> {
         val results = mutableListOf<TaskResult>()
         val deviceId = java.util.UUID.randomUUID().toString().lowercase()
@@ -101,11 +98,25 @@ object SignTask {
                         results.add(TaskResult(task, "skip", "今日已签到（累计 $total 天）"))
                         continue
                     }
-                    val resp = sign(cookie, game, role.uid, role.region, deviceId, deviceFp)
-                    val rc = resp.retcode()
-                    val data = resp.dataObj()
+                    var resp = sign(cookie, game, role.uid, role.region, deviceId, deviceFp)
+                    var rc = resp.retcode()
+                    var data = resp.dataObj()
+                    // 风控：data.gt 非空或风控死码 → 人机验证后带 x-rpc-challenge 重试一次
+                    if ((data?.optString("gt")?.isNotEmpty() == true) || rc in RISK) {
+                        val challenge = onCaptcha?.let {
+                            log("${game.name}签到触发人机验证，请在弹出的窗口中完成滑块")
+                            it(cookie)
+                        }
+                        if (challenge != null) {
+                            log("验证通过，携带挑战凭证重试签到…")
+                            resp = sign(cookie, game, role.uid, role.region,
+                                        deviceId, deviceFp, challenge)
+                            rc = resp.retcode()
+                            data = resp.dataObj()
+                        }
+                    }
                     if (data != null && data.optString("gt").isNotEmpty()) {
-                        results.add(TaskResult(task, "error", "触发风控验证码，请先手动签到一次"))
+                        results.add(TaskResult(task, "error", "风控验证未通过，请稍后重试"))
                         continue
                     }
                     if (rc == 0 || rc == -5003) {
@@ -119,6 +130,9 @@ object SignTask {
                             }
                         }
                         results.add(TaskResult(task, "success", detail))
+                    } else if (rc == 1034) {
+                        results.add(TaskResult(task, "error",
+                            "触发风控/当日尝试次数过多(1034)，请明天再试"))
                     } else {
                         results.add(TaskResult(task, "error",
                                                "签到失败: retcode=$rc ${resp.message()}"))
